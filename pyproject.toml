@@ -9,7 +9,7 @@ authors = [
 ]
 description = "Image inspection and analysis tools for image series."
 readme = "README.md"
-requires-python = ">= 3.6"
+requires-python = ">= 3.8"
 
 keywords = [
     "image",
@@ -25,21 +25,27 @@ keywords = [
     'video',
 ]
 
-license = {text = "CeCILL-2.1"}
+license = "CeCILL-2.1"
+license-files = ["LICENSE"]
 
 classifiers = [
-    "Programming Language :: Python :: 3",
+    "Intended Audience :: Science/Research",
     "Operating System :: OS Independent",
-    "License :: OSI Approved :: CEA CNRS Inria Logiciel Libre License, version 2.1 (CeCILL-2.1)",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Image Processing",
 ]
 
 dependencies = [
     "scikit-image",
     "matplotlib",
     "numpy",
-    "importlib-metadata",
     "tqdm",
-    "filo >= 2.2.1",
+    "filo >= 2.3.1",
     "imgbasics >= 0.4.1",
     "drapo >= 1.2.1",
     "h5py",
@@ -57,7 +63,7 @@ avi = ["pims", "av"]  # avi video loading
 git = ["gittools >= 0.7"]    # git saving of code metadata
 
 [tool.setuptools.packages.find]
-exclude = ["examples",]
+exclude = ["examples*", "tests*"]
 
 [tool.setuptools_scm]
 # can be empty if no extra settings are needed, presence enables setuptools-scm

@@ -7,6 +7,9 @@ Jupyter notebooks for more details and interactive modes.
 # Standard library
 from pathlib import Path
 
+# Nonstandard
+import pytest
+
 # Local imports
 import imgseries
 from imgseries import ImgSeries, ImgStack, ImgSequence
@@ -134,3 +137,75 @@ def test_slicing_stack():
     for num in img_stack_tiff.nums[::20]:
         val_max = img_stack_tiff.read(num).max()
     assert val_max > 0
+
+
+# ======================== Test constructor options ==========================
+
+color_folder = basefolder / '..' / 'color'  # 55 .jpg files, no .png
+
+
+def test_extension_parameter():
+    """extension selects which files are loaded; default is '.png'."""
+    import inspect
+    assert inspect.signature(ImgSeries.__init__).parameters['extension'].default == '.png'
+
+    n_jpg = len(list(color_folder.glob('*.jpg')))
+    imgs_jpg = ImgSeries(color_folder, extension='.jpg', savepath=basefolder)
+    assert imgs_jpg.ntot == n_jpg
+    assert all(f.path.suffix == '.jpg' for f in imgs_jpg.files)
+    assert imgs_jpg.read(0).ndim == 3  # color image
+
+
+def test_folders_kwarg_single_path():
+    """folders accepts a single str or Path, not only a list."""
+    imgs = ImgSeries(str(folders[0]), savepath=basefolder)
+    assert imgs.ntot == 30  # img1 contains img-00610..img-00639
+    imgs2 = ImgSeries(folders[1], savepath=basefolder)
+    assert imgs2.ntot == 20  # img2 contains img-00640..img-00659
+
+
+def test_basic_attributes():
+    """ntot / nums / nx / ny / ndim on a fresh series (no transforms active)."""
+    imgs = ImgSeries(folders, savepath=basefolder)
+    assert imgs.ntot == 50
+    assert list(imgs.nums) == list(range(50))
+    assert (imgs.nx, imgs.ny, imgs.ndim) == (608, 550, 2)
+
+
+def test_cache_option():
+    """cache=True gives identical arrays on repeated reads."""
+    imgs = ImgSeries(folders, savepath=basefolder, cache=True)
+    a = imgs.read(10)
+    b = imgs.read(10)
+    assert (a == b).all()
+
+
+def test_transforms_corrections_kwargs():
+    """Custom transform/correction lists control configured transforms and order."""
+    imgs = ImgSeries(folders, savepath=basefolder,
+                     transforms=('crop', 'rotation'), corrections=('flicker',))
+    assert list(imgs.transforms) == ['crop', 'rotation']  # order preserved
+    assert 'filter' not in imgs.transforms                   # not configured
+    assert imgs.active_transforms == []                       # nothing set yet
+    imgs.crop.zone = (0, 0, 100, 100)
+    assert imgs.active_transforms == ['crop']
+    assert list(imgs.corrections) == ['flicker']
+
+
+def test_export(tmp_path):
+    """Export a few images to a temporary folder."""
+    images.export(filename='Test-', extension='.png', ndigits=3,
+                  folder=str(tmp_path), start=0, end=3, parallel=False)
+    for k in range(3):
+        assert (tmp_path / f'Test-{k:03d}.png').exists()
+
+
+def test_stack_unsupported_extension():
+    """ImgStack raises ValueError for unsupported file extensions."""
+    with pytest.raises(ValueError):
+        ImgStack('nonexistent.xyz')
+
+
+def test_empty_series_raises_clear_error():
+    with pytest.raises(ValueError, match="No files with extension"):
+        ImgSeries(color_folder, savepath=basefolder)  # only .jpg files, default '.png'

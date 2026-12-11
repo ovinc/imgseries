@@ -60,8 +60,15 @@ See also the notebooks with examples and details in the `examples/` folder.
 ```python
 from imgseries import ImgSeries, ImgStack, ImgSequence
 
-# distinct, individual image files)
-images = ImgSeries(paths=['img1', 'img2'])
+# distinct, individual image files
+images = ImgSeries()        # all images from current folder in .png (default)
+images = ImgSeries(extension='.jpg')     # specify if files are not in .png
+images = ImgSeries('./data/images/')     # specify other folder than current
+images = ImgSeries(folders=['img1', 'img2'])  # if images in several directories
+
+# If no file matches the given extension in the given folders, a ValueError is
+# raised (the message indicates the extension and folders involved):
+#   ValueError: No files with extension '.png' found in ...
 
 # tiff stack, avi files or equivalent
 images = ImgStack('video.avi')
@@ -71,6 +78,29 @@ images = ImgStack('ImgStack.tif')
 imseq = pims.open('video.avi')
 images = ImgSequence(imseq)
 ```
+
+### Constructor parameters
+
+Common to `ImgSeries`, `ImgStack` and `ImgSequence`:
+
+| parameter | default | description |
+|---|---|---|
+| `savepath` | `'.'` | folder in which to save parameters (transforms, display, info, analysis results) |
+| `corrections` | `None` | iterable of correction names and order, e.g. `('flicker', 'shaking')`; default order if `None` |
+| `transforms` | `None` | iterable of transform names and order, e.g. `('rotation', 'crop', 'filter')`; default order if `None` |
+| `cache` | `False` | if `True`, cache loaded/transformed images in memory for faster repeated reads |
+| `Viewer` | `None` | custom Viewer class for `show()`/`inspect()`/`animate()` (default viewer if `None`) |
+| `Reader` | `None` | custom Reader class defining how images are read (default reader if `None`) |
+
+Specific to `ImgSeries`:
+
+| parameter | default | description |
+|---|---|---|
+| `folders` | `'.'` | str, Path, or iterable of those; folders containing the image files |
+| `extension` | `'.png'` | extension of files to consider, e.g. `'.jpg'`; raises `ValueError` if no file matches |
+
+Specific to `ImgStack`: `path` (path to the stack file; reader chosen from the extension).
+Specific to `ImgSequence`: `img_sequence` (array-like, e.g. `pims.ImageSequence`).
 
 Most attributes and methods below are common to all image series object (`ImgSeries`, `ImgStack`, `ImgSequence`), but some of them are specific to `ImgSeries` (e.g. those associated with file names and associated timestamps)
 
@@ -111,7 +141,9 @@ images.files[10].path  # actual pathlib.Path file object
 ```python
 images.animate()       # see image series as a movie (start, end, skip options)
 images.inspect()       # browse through image series with a slider (same options)
-images.profile()         # object that also has inspect(), animate() methods etc.
+images.profile()       # intensity profile along a line drawn on the image;
+                       # options: profile(npts=100, radius=2)
+                       # returns an object that also has show(), inspect(), animate() methods
 
 # Define display options (only for grayscale imagee --------------------------
 # (see details in notebook)
@@ -154,19 +186,30 @@ images.threshold.vmax = 240  # everything below vmax is True, rest False
 # Other transform parameters / methods:
 images.save_transforms()  # save rotation, crop etc. parameters in a json file
 images.load_transforms()  # load rotation, crop etc. parameters from json file
-images.active_transforms  # see currently applied transforms on images
+images.active_transforms  # see currently applied (non-empty) transforms on images
 images.reset_transforms()  # reset all transforms
 
 # Corrections can also be applied to image sequences, e.g. flicker and shaking
 # (See also Flicker analysis class, below)
-# Contrary to transforms, corrections can be
+# Contrary to transforms, corrections can apply differently on each image
 images.flicker.load()
 images.save_corrections()
 images.active_corrections  # see currently applied corrections on images
 images.reset_corrections()  # reset all corrections
 
-# Exporting images (with transforms and/or corrections)
-images.export()  # see examples/Export.ipynb for examples
+# Exporting images (with transforms and/or corrections), e.g. to a new folder:
+images.export(
+    filename='Img-',
+    extension='.png',
+    ndigits=5,
+    folder='Export',
+    start=0,
+    end=None,
+    skip=1,
+    with_display=False,
+    parallel=True,
+)
+# see examples/ImgSeries_Export.ipynb for examples
 ```
 
 ### Manage image timestamp info
@@ -183,7 +226,7 @@ images.load_times('Time_File.txt')  # Keep images.files but update its time info
 ### Caching images for speed improvement
 
 ```python
-images = ImgSeries(paths=['img1', 'img2'], cache=True)
+images = ImgSeries(folders=['img1', 'img2'], cache=True)
 # (also works with ImgStack, ImgSequence)
 
 images.inspect()  # inspection should be significantly faster
@@ -196,6 +239,10 @@ By default, caching is disabled because it can lead to significant memory usage 
 Analysis tools on image series
 ------------------------------
 
+All analysis classes accept the image series as first argument, plus a `savepath`
+(default: the series' savepath). Results can be saved with `results.save()` and
+reloaded with e.g. `GreyLevelResults().load()`.
+
 ### `GreyLevel`: average grey level analysis in image series
 
 Follow the average grey level (brightness) of one or more selected zones (default: whole image) on the image sequence.
@@ -205,7 +252,8 @@ The `GreyLevel` class accepts an image sequence (`ImgSeries` type, see above) as
 from imgseries import GreyLevel, GreyLevelResults
 
 # Create analysis object -----------------------------------------------------
-gl = GreyLevel(images)
+gl = GreyLevel(images)      # or GreyLevel(images, func=np.sum) to change the
+                            # function applied on pixels in zones (default np.mean)
 
 # Prepare and run analysis ---------------------------------------------------
 # NOTE: if no zones are defined, full image is taken as a default
@@ -308,11 +356,11 @@ images.flicker.load()
 
 Several customizations are possible :
 
-- User-defined transforms can be added using `ImgSeries.add_transform()`, see *Customize_Transforms.ipynb* in the `examples/` folder.
+- User-defined transforms can be added using `ImgSeries.add_transform()` (and removed with `ImgSeries.remove_transform()`), see *Customize_Transforms.ipynb* in the `examples/` folder.
 
 - Other image analysis tools can be developed using by creating new `Analysis` classes, see *Customize_Analysis.ipynb* in the `examples/` folder.
 
-- Custom image readers or image viewers can be used to read/display the images, see e.g. *Customize_Images.ipynb* in the `examples/` folder.
+- Custom image readers or image viewers can be used to read/display the images (via the `Reader`/`Viewer` constructor arguments), see e.g. *Customize_Images.ipynb* in the `examples/` folder.
 
 
 # Requirements / dependencies
@@ -336,7 +384,7 @@ Several customizations are possible :
 
 
 ## Python version
-- Python >= 3.6 because of f-string formatting
+- Python >= 3.8
 
 # Author
 
@@ -346,37 +394,7 @@ Olivier Vincent
 
 # License
 
-This software is under the CeCILL-2.1 license, equivalent to GNU-GPL (see https://cecill.info/)
+This software is under the CeCILL-2.1 license, equivalent to GNU-GPL.
+See the LICENSE file or https://cecill.info/ for the full text.
 
-Copyright Olivier Vincent (2021-2024)
-(ovinc.py@gmail.com)
-
-This software is a computer program whose purpose is to provide tools for
-inspection and analysis of image sequences
-(either as individual files or as stacks including videos).
-
-This software is governed by the CeCILL license under French law and
-abiding by the rules of distribution of free software. You can  use,
-modify and/ or redistribute the software under the terms of the CeCILL
-license as circulated by CEA, CNRS and INRIA at the following URL
-"http://www.cecill.info".
-
-As a counterpart to the access to the source code and rights to copy,
-modify and redistribute granted by the license, users are provided only
-with a limited warranty  and the software's author, the holder of the
-economic rights, and the successive licensors have only limited
-liability.
-
-In this respect, the user's attention is drawn to the risks associated
-with loading, using, modifying and/or developing or reproducing the
-software by the user in light of its specific status of free software,
-that may mean that it is complicated to manipulate, and that also
-therefore means that it is reserved for developers and experienced
-professionals having in-depth computer knowledge. Users are therefore
-encouraged to load and test the software's suitability as regards their
-requirements in conditions enabling the security of their systems and/or
-data to be ensured and, more generally, to use and operate it in the
-same conditions as regards security.
-
-The fact that you are presently reading this means that you have had
-knowledge of the CeCILL license and that you accept its terms.
+Copyright Olivier Vincent (2021-2024) (ovinc.py@gmail.com)

@@ -45,7 +45,36 @@ from .analysis import GreyLevel, ContourTracking, Front1D, Flicker
 from .analysis import GreyLevelResults, ContourTrackingResults
 from .analysis import Front1DResults, FlickerResults
 
-from importlib_metadata import version
+from importlib.metadata import version
 
 __author__ = 'Olivier Vincent'
 __version__ = version("imgseries")
+
+__all__ = [
+    # config
+    "CONFIG",
+    # series classes
+    "ImgSeries",
+    "ImgStack",
+    "ImgSequence",
+    # analysis classes
+    "GreyLevel",
+    "ContourTracking",
+    "Front1D",
+    "Flicker",
+    # results classes
+    "GreyLevelResults",
+    "ContourTrackingResults",
+    "Front1DResults",
+    "FlickerResults",
+    # parameter base classes
+    "TransformParameter",
+    "CorrectionParameter",
+    # built-in transforms
+    "Grayscale",
+    "Rotation",
+    "Crop",
+    "Filter",
+    "Subtraction",
+    "Threshold",
+]

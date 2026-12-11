@@ -76,6 +76,12 @@ class ImgSeries(ImgSeriesBase):
             refpath=savepath,
         )
 
+        if len(self.files) < 1:
+            raise ValueError(
+                f"No files with extension '{extension}' found in {folders}. "
+                "Check the 'extension' argument (default is '.png')."
+            )
+
         super().__init__(
             savepath=savepath,
             corrections=corrections,
