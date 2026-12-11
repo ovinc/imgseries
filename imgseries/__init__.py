@@ -39,7 +39,7 @@ from .parameters.parameters_base import TransformParameter, CorrectionParameter
 from .parameters.transform import Grayscale, Rotation, Crop
 from .parameters.transform import Filter, Subtraction, Threshold
 
-from .series import ImgSeries, ImgStack, ImgSequence
+from .series import ImgSeries, ImgStack, ImgSequence, ImgMixed
 
 from .analysis import GreyLevel, ContourTracking, Front1D, Flicker
 from .analysis import GreyLevelResults, ContourTrackingResults
